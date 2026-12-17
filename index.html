@@ -72,7 +72,7 @@ footer{text-align:center;padding:20px;color:#75809a;font-size:12px}
 </div>
 <audio id="player" controls></audio>
 <div id="status" aria-live="polite">Choose a Surah and listening language, then press Play. Playback continues through the Surah automatically.</div>
-<p class="small">Arabic recitation: Sheikh Abdul Rahman Al-Sudais. Chichewa translation: Sheikh Khalid Ibrahim Pitala, provided through QuranEnc. English translation: Saheeh International.</p>
+<p class="small">Arabic recitation: Sheikh Abdul Rahman Al-Sudais. Chichewa translation: Sheikh Khalid Ibrahim Pitala (QuranEnc). English translation: Rwwad Center (QuranEnc). Chichewa speech requires a Chichewa voice installed on your phone; this code does not pretend to contain a verified Pitala voice recording.</p>
 </div>
 <div class="panel">
 <h2>Surah text</h2>
@@ -113,7 +113,7 @@ footer{text-align:center;padding:20px;color:#75809a;font-size:12px}
 </div>
 </section>
 </main>
-<footer>Developed by Abdurashid Rajab</footer>
+<footer>Chichewa translation source: QuranEnc.com (Khalid Ibrahim Batyala).<br>Developed by Abdurashid Rajab</footer>
 
 <script>
 const surahNames = [
@@ -128,18 +128,20 @@ function apiUrl(key,n){return `https://quranenc.com/api/v1/translation/sura/${ke
 async function getSurah(n){
   const cacheKey="alquranpro_surah_"+n;
   const saved=localStorage.getItem(cacheKey);
-  if(saved){try{return JSON.parse(saved)}catch(e){}}
+  if(saved){try{const parsed=JSON.parse(saved);if(parsed.length&&parsed[0].arabic)return parsed;}catch(e){}}
   $("status").textContent="Loading Arabic and translations. Please wait…";
-  const [nyRes,enRes]=await Promise.all([
+  const [arRes,nyRes,enRes]=await Promise.all([
+    fetch(`https://api.alquran.cloud/v1/surah/${n}`),
     fetch(apiUrl("chichewa_betala",n)),
-    fetch(apiUrl("english_saheeh",n))
+    fetch(apiUrl("english_rwwad",n))
   ]);
-  if(!nyRes.ok||!enRes.ok) throw new Error("Could not load Quran data. Check your internet connection.");
-  const [ny,en]=await Promise.all([nyRes.json(),enRes.json()]);
-  const nyRows=ny.result||[], enRows=en.result||[];
-  if(!nyRows.length||!enRows.length) throw new Error("Translation data was not returned.");
+  if(!arRes.ok||!nyRes.ok||!enRes.ok) throw new Error("Could not load Quran data. Check your internet connection.");
+  const [ar,ny,en]=await Promise.all([arRes.json(),nyRes.json(),enRes.json()]);
+  const arRows=ar.data?.ayahs||[], nyRows=ny.result||[], enRows=en.result||[];
+  if(!arRows.length||!nyRows.length||!enRows.length) throw new Error("Quran text or translation data was not returned.");
+  const nyMap=new Map(nyRows.map(x=>[Number(x.aya),x]));
   const enMap=new Map(enRows.map(x=>[Number(x.aya),x]));
-  const rows=nyRows.map(x=>({aya:Number(x.aya),arabic:x.arabic_text||"",ny:x.translation||"",en:(enMap.get(Number(x.aya))||{}).translation||""}));
+  const rows=arRows.map(x=>({aya:Number(x.numberInSurah),arabic:x.text||"",ny:(nyMap.get(Number(x.numberInSurah))||{}).translation||"",en:(enMap.get(Number(x.numberInSurah))||{}).translation||""}));
   try{localStorage.setItem(cacheKey,JSON.stringify(rows));}catch(e){}
   return rows;
 }
@@ -154,29 +156,38 @@ async function loadSelected(n){
   $("status").textContent=`Loaded ${surahNames[currentSurah-1]} — ${currentRows.length} Ayahs.`;
 }
 function sudaisUrl(s,a){return `https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/${String(s).padStart(3,"0")}${String(a).padStart(3,"0")}.mp3`;}
-function speakText(text,lang){
-  return new Promise(resolve=>{
-    if(!("speechSynthesis" in window)){resolve(false);return;}
+function getVoiceFor(langPattern){
+  if(!("speechSynthesis" in window)) return null;
+  return speechSynthesis.getVoices().find(v=>langPattern.test((v.lang||"")+" "+(v.name||"")))||null;
+}
+function speakTranslation(text,langPattern,langLabel){
+  return new Promise((resolve,reject)=>{
+    if(!("speechSynthesis" in window)){reject(new Error("This browser does not support spoken translations."));return;}
+    const voice=getVoiceFor(langPattern);
+    if(!voice){reject(new Error(`No ${langLabel} voice is installed on this phone. The written translation is still available on screen.`));return;}
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
-    u.lang=lang;
-    u.rate=0.9;
-    u.onend=()=>resolve(true);
-    u.onerror=()=>resolve(false);
+    u.voice=voice;u.lang=voice.lang;u.rate=0.88;
+    u.onend=()=>resolve(true);u.onerror=()=>reject(new Error(`${langLabel} speech could not start.`));
     speechSynthesis.speak(u);
   });
 }
-function playArabic(s,a){
+function playMp3(url, label){
   return new Promise((resolve,reject)=>{
     audio.pause();
     audio.onended=()=>resolve(true);
-    audio.onerror=()=>reject(new Error("This recitation audio could not be loaded. Check your internet connection."));
-    audio.src=sudaisUrl(s,a);
+    audio.onerror=()=>reject(new Error(label+" audio could not be loaded. Check your internet connection."));
+    audio.src=url;
     audio.load();
     const p=audio.play();
     if(p&&p.catch)p.catch(reject);
   });
 }
+function playArabic(s,a){ return playMp3(sudaisUrl(s,a),"Arabic recitation"); }
+function hasChichewaVoice(){return !!getVoiceFor(/(^|\s)(ny|ny-mw)|chichewa|nyanja/i);}
+function playChichewaText(text){return speakTranslation(text,/(^|\s)(ny|ny-mw)|chichewa|nyanja/i,"Chichewa");}
+function playEnglishText(text){return speakTranslation(text,/\ben[-_]/i,"English");}
+
 async function playCurrentAyah(){
   if(!playing||currentIndex>=currentRows.length){finishPlayback();return;}
   const r=currentRows[currentIndex], total=currentRows.length;
@@ -185,28 +196,31 @@ async function playCurrentAyah(){
     if(activeMode==="ar"||activeMode==="ar-ny"||activeMode==="ar-en") await playArabic(currentSurah,r.aya);
     if(!playing)return;
     if(activeMode==="ny"||activeMode==="ar-ny"){
-      const ok=await speakText(r.ny,"ny-MW");
-      if(!ok){$("status").textContent="Your device may not have a Chichewa voice installed. The Chichewa translation is shown on screen."; if(activeMode==="ny"||activeMode==="ar-ny"){playing=false;return;}}
+      const ok=await playChichewaText(r.ny);
+      if(!ok){
+        playing=false;
+        $("status").textContent="Chichewa translation text is available, but this phone/browser has no Chichewa speech voice. Chichewa audio narration must be added before this option can speak.";
+        return;
+      }
     }
     if(!playing)return;
     if(activeMode==="en"||activeMode==="ar-en"){
-      const ok=await speakText(r.en,"en-US");
-      if(!ok){playing=false;$("status").textContent="English speech is not available on this browser.";return;}
+      await playEnglishText(r.en);
     }
     if(!playing)return;
     currentIndex++;
     playCurrentAyah();
   }catch(err){playing=false;$("status").textContent=err.message||"Playback stopped because audio could not load.";}
 }
-function finishPlayback(){playing=false;audio.pause();speechSynthesis?.cancel?.();$("status").textContent="Finished this Surah.";}
+function finishPlayback(){playing=false;audio.pause();if("speechSynthesis" in window)speechSynthesis.cancel();$("status").textContent="Finished this Surah.";}
 $("play").onclick=async()=>{
   try{
     if(!currentRows.length||currentSurah!==Number($("surah").value)) await loadSelected($("surah").value);
     activeMode=$("mode").value;currentIndex=0;playing=true;playCurrentAyah();
   }catch(e){$("status").textContent=e.message;}
 };
-$("pause").onclick=()=>{if(audio.src)audio.pause();if("speechSynthesis"in window)speechSynthesis.pause();playing=false;$("status").textContent="Paused. Press Play Surah to start again from the beginning."};
-$("stop").onclick=()=>{playing=false;audio.pause();audio.currentTime=0;if("speechSynthesis"in window)speechSynthesis.cancel();currentIndex=0;$("status").textContent="Stopped."};
+$("pause").onclick=()=>{playing=false;audio.pause();if("speechSynthesis" in window)speechSynthesis.pause();$("status").textContent="Paused. Press Play Surah to start again from the beginning."};
+$("stop").onclick=()=>{playing=false;audio.pause();audio.currentTime=0;if("speechSynthesis" in window)speechSynthesis.cancel();currentIndex=0;$("status").textContent="Stopped."};
 $("surah").onchange=async()=>{playing=false;audio.pause();if("speechSynthesis"in window)speechSynthesis.cancel();currentRows=[];try{await loadSelected($("surah").value)}catch(e){$("status").textContent=e.message}};
 $("readSurah").onchange=async()=>{try{const rows=await getSurah($("readSurah").value);$("readAyahs").innerHTML="";renderRows(rows,"readAyahs")}catch(e){$("readAyahs").textContent=e.message}};
 $("learnSurah").onchange=()=>{$("learnAyah").value=1;$("practiceText").textContent="";};
