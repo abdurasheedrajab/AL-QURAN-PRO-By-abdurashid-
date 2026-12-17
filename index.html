@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073b30">
+<title>AL-QURAN PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f6f1;color:#173b30;font-family:Arial,sans-serif}
+header{background:#073b30;color:white;text-align:center;padding:23px 12px}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0;color:#cce2d5}
+nav{display:flex;overflow-x:auto;background:#fff;position:sticky;top:0;z-index:5}
+nav button{background:white;color:#174b38;border-radius:0;white-space:nowrap;padding:15px}
+nav button.active{background:#087653;color:white}
+main{max-width:850px;margin:auto;padding:13px}
+section{display:none}
+section.active{display:block}
+.card{background:white;border-radius:15px;padding:17px;margin:13px 0;box-shadow:0 3px 12px #0000000c}
+button{border:0;border-radius:9px;background:#087653;color:white;padding:12px 15px;font-size:14px;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:#e0eee5;color:#174b38}
+.danger{background:#a52d36}
+input,select{width:100%;padding:13px;border:1px solid #ccd9d0;border-radius:9px;font-size:16px;margin:7px 0}
+.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.row button{flex:1}
+.arabic{font-family:"Times New Roman",serif;font-size:28px;line-height:2;text-align:right;direction:rtl}
+.translation{font-size:14px;color:#718078;line-height:1.7;margin-top:8px}
+.ayah{padding:15px 7px;border-bottom:1px solid #e6eee8}
+.ayah.active{background:#e9f6ec;border-radius:10px}
+.number{font-size:12px;color:#087653;font-weight:bold}
+.player{text-align:center}
+audio{width:100%;margin:12px 0}
+.status{color:#087653;font-size:14px}
+.progress{background:#e2eae4;border-radius:20px;height:9px;overflow:hidden}
+.progress div{height:100%;width:0;background:#087653}
+footer{text-align:center;padding:28px 10px;background:#073b30;color:#dcebe1;margin-top:30px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>☪ AL-QURAN PRO</h1>
+<p>Learn • Read • Listen • Record</p>
+<p>Sheikh Abdul Rahman Al-Sudais</p>
+</header>
+
+<nav>
+<button class="active" data-tab="learn">Learn</button>
+<button data-tab="quran">Quran</button>
+<button data-tab="listen">Listen</button>
+<button data-tab="studio">Studio</button>
+<button data-tab="downloads">Downloads</button>
+</nav>
+
+<main>
+
+<section id="learn" class="active">
+<div class="card">
+<h2>📖 Quran Learning</h2>
+<p>Listen to Sheikh Sudais, then practise reciting.</p>
+<select id="learnSurah"></select>
+<h3 id="learnTitle">Select a Surah</h3>
+<div id="learnArabic" class="arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+<p id="learnTranslation" class="translation"></p>
+<audio id="learnAudio" controls></audio>
+<div class="row">
+<button class="secondary" id="learnPrev">Previous</button>
+<button id="learnPlay">▶ Listen to Sudais</button>
+<button class="secondary" id="learnNext">Next</button>
+</div>
+<p class="status" id="learnStatus">Choose a Surah.</p>
+</div>
+
+<div class="card">
+<h3>🎙 Your turn to recite</h3>
+<button id="learnRecord">● Start Recording</button>
+<button id="learnStop" class="danger" disabled>Stop Recording</button>
+<p id="learnRecordStatus" class="status"></p>
+<audio id="learnRecording" controls></audio>
+<button id="learnSave" disabled>Download My Recitation</button>
+<p>Practice recording is available. Automatic Tajweed assessment requires a specialised Quran AI engine.</p>
+</div>
+</section>
+
+<section id="quran">
+<div class="card">
+<h2>📚 The Holy Quran</h2>
+<select id="quranSurah"></select>
+<p id="quranInfo" class="status"></p>
+<div id="quranVerses">Loading...</div>
+</div>
+</section>
+
+<section id="listen">
+<div class="card">
+<h2>🎧 Listen to Quran</h2>
+<select id="listenSurah"></select>
+<h3 id="listenTitle">Select a Surah</h3>
+<audio id="listenAudio" controls></audio>
+<div class="row">
+<button id="listenPrev">Previous Ayah</button>
+<button id="listenNext">Next Ayah</button>
+</div>
+<p id="listenStatus" class="status">Ready.</p>
+</div>
+</section>
+
+<section id="studio">
+<div class="card">
+<h2>🎙 Recitation Studio</h2>
+<input id="recordName" placeholder="My Quran Recitation">
+<div class="row">
+<button id="studioStart">● Start Recording</button>
+<button id="studioStop" class="danger" disabled>Stop Recording</button>
+</div>
+<p id="studioStatus" class="status">Studio ready.</p>
+<audio id="studioAudio" controls></audio>
+<button id="studioDownload" disabled>⬇ Download Recording</button>
+</div>
+</section>
+
+<section id="downloads">
+<div class="card">
+<h2>📥 Offline Quran Text</h2>
+<p>Download all 114 Surahs for offline reading.</p>
+<button id="downloadText">Download All Quran Text</button>
+<div class="progress"><div id="textProgress"></div></div>
+<p id="textStatus" class="status"></p>
+</div>
+
+<div class="card">
+<h3>🎧 Offline Sudais Audio</h3>
+<select id="offlineSurah"></select>
+<button id="downloadAudio">Download Selected Surah Audio</button>
+<div class="progress"><div id="audioProgress"></div></div>
+<p id="audioStatus" class="status"></p>
+</div>
+
+<div class="card">
+<h3>Storage Information</h3>
+<p id="storageInfo">Checking...</p>
+<button id="checkStorage">Refresh Storage</button>
+</div>
+</section>
+
+</main>
+
+<footer>
+<p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+<strong>Developed by Abdurashid Rajab</strong>
+<p>AL-QURAN PRO © 2026</p>
+</footer>
+
+<script>
+const API="https://api.alquran.cloud/v1";
+const AUDIO_BASE="https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/";
+const $=id=>document.getElementById(id);
+let surahs=[],data={},selected=1,ayahIndex=0;
+let mediaRecorder=null,mediaStream=null,chunks=[];
+let learnBlob=null,studioBlob=null;
+
+const learnAudio=$("learnAudio");
+const listenAudio=$("listenAudio");
+
+function audioURL(s,a){
+return AUDIO_BASE+String(s).padStart(3,"0")+String(a).padStart(3,"0")+".mp3";
+}
+function status(id,message){$(id).textContent=message}
+
+document.querySelectorAll("nav button").forEach(b=>{
+b.onclick=()=>{
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");
+$(b.dataset.tab).classList.add("active");
+};
+});
+
+function fillSelect(el){
+el.innerHTML="";
+surahs.forEach(s=>{
+let o=document.createElement("option");
+o.value=s.number;
+o.textContent=s.number+". "+s.englishName+" - "+s.name;
+el.appendChild(o);
+});
+}
+
+async function getSurah(n){
+if(data[n])return data[n];
+try{
+let cached=localStorage.getItem("quran_"+n);
+if(cached)return data[n]=JSON.parse(cached);
+}catch(e){}
+const [a,e]=await Promise.all([
+fetch(API+"/surah/"+n),
+fetch(API+"/surah/"+n+"/en.sahih")
+]);
+if(!a.ok||!e.ok)throw Error("Network unavailable");
+const ar=await a.json(),en=await e.json();
+if(ar.code!==200||en.code!==200)throw Error("Loading error");
+data[n]={ar:ar.data,en:en.data};
+try{localStorage.setItem("quran_"+n,JSON.stringify(data[n]));}catch(e){}
+return data[n];
+}
+
+async function loadLearn(n){
+try{
+learnAudio.pause();
+selected=n;ayahIndex=0;
+const d=await getSurah(n);
+setAyah(0);
+status("learnStatus","Ready. Listen and repeat.");
+}catch(e){status("learnStatus","Connect to the internet or download Quran text first.");}
+}
+
+function setAyah(i){
+ayahIndex=i;
+const d=data[selected];
+const a=d.ar.ayahs[i];
+$("learnTitle").textContent=d.ar.englishName+" • Ayah "+a.numberInSurah;
+$("learnArabic").textContent=a.text;
+$("learnTranslation").textContent=d.en.ayahs[i].text;
+learnAudio.src=audioURL(selected,a.numberInSurah);
+}
+
+$("learnSurah").onchange=()=>loadLearn(Number($("learnSurah").value));
+$("learnPlay").onclick=()=>learnAudio.play();
+$("learnPrev").onclick=()=>{if(ayahIndex>0)setAyah(ayahIndex-1)};
+$("learnNext").onclick=()=>{if(ayahIndex<data[selected].ar.ayahs.length-1)setAyah(ayahIndex+1)};
+learnAudio.onended=()=>{
+if(ayahIndex<data[selected].ar.ayahs.length-1){
+setAyah(ayahIndex+1);
+learnAudio.play();
+}
+};
+
+async function loadQuran(n){
+try{
+$("quranVerses").textContent="Loading...";
+const d=await getSurah(n);
+$("quranInfo").textContent=d.ar.englishName+" • "+d.ar.numberOfAyahs+" Ayahs";
+$("quranVerses").innerHTML="";
+d.ar.ayahs.forEach((a,i)=>{
+const box=document.createElement("div");
+box.className="ayah";
+const num=document.createElement("div");
+num.className="number";
+num.textContent="AYAH "+a.numberInSurah;
+const ar=document.createElement("div");
+ar.className="arabic";
+ar.textContent=a.text;
+const tr=document.createElement("div");
+tr.className="translation";
+tr.textContent=d.en.ayahs[i].text;
+box.append(num,ar,tr);
+$("quranVerses").appendChild(box);
+});
+}catch(e){$("quranVerses").textContent="Unable to load Quran. Connect to the internet or download the text.";}
+}
+$("quranSurah").onchange=()=>loadQuran(Number($("quranSurah").value));
+
+async function loadListen(n){
+try{
+listenAudio.pause();
+const d=await getSurah(n);
+$("listenTitle").textContent=d.ar.englishName+" - "+d.ar.name;
+listenAudio.dataset.surah=n;
+listenAudio.dataset.ayah=1;
+listenAudio.src=audioURL(n,1);
+status("listenStatus","Ready to listen.");
+}catch(e){status("listenStatus","Unable to load Surah.");}
+}
+$("listenSurah").onchange=()=>loadListen(Number($("listenSurah").value));
+
+function changeListen(delta){
+const n=Number(listenAudio.dataset.surah);
+const total=data[n]?.ar.ayahs.length||0;
+const a=Number(listenAudio.dataset.ayah)+delta;
+if(a<1||a>total)return;
+listenAudio.dataset.ayah=a;
+listenAudio.src=audioURL(n,a);
+listenAudio.play();
+}
+$("listenNext").onclick=()=>changeListen(1);
+$("listenPrev").onclick=()=>changeListen(-1);
+listenAudio.onended=()=>changeListen(1);
+
+async function startRecording(type){
+try{
+if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)
+throw Error("Recording is not supported.");
+mediaStream=await navigator.mediaDevices.getUserMedia({audio:true});
+chunks=[];
+mediaRecorder=new MediaRecorder(mediaStream);
+mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+mediaRecorder.onstop=()=>{
+const blob=new Blob(chunks,{type:mediaRecorder.mimeType||"audio/webm"});
+const url=URL.createObjectURL(blob);
+if(type==="learn"){
+learnBlob=blob;
+$("learnRecording").src=url;
+$("learnSave").disabled=false;
+status("learnRecordStatus","Recording ready.");
+$("learnRecord").disabled=false;
+$("learnStop").disabled=true;
+}else{
+studioBlob=blob;
+$("studioAudio").src=url;
+$("studioDownload").disabled=false;
+status("studioStatus","Recording ready.");
+$("studioStart").disabled=false;
+$("studioStop").disabled=true;
+}
+mediaStream.getTracks().forEach(t=>t.stop());
+mediaStream=null;
+};
+mediaRecorder.start();
+if(type==="learn"){
+$("learnRecord").disabled=true;
+$("learnStop").disabled=false;
+status("learnRecordStatus","Recording...");
+}else{
+$("studioStart").disabled=true;
+$("studioStop").disabled=false;
+status("studioStatus","Recording...");
+}
+}catch(e){
+status(type==="learn"?"learnRecordStatus":"studioStatus",e.message);
+}
+}
+function stopRecording(){
+if(mediaRecorder&&mediaRecorder.state!=="inactive")mediaRecorder.stop();
+}
+$("learnRecord").onclick=()=>startRecording("learn");
+$("learnStop").onclick=stopRecording;
+$("studioStart").onclick=()=>startRecording("studio");
+$("studioStop").onclick=stopRecording;
+
+function downloadBlob(blob,name){
+if(!blob)return;
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download=name;a.click();
+setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+$("learnSave").onclick=()=>downloadBlob(learnBlob,"Quran-Practice.webm");
+$("studioDownload").onclick=()=>{
+let name=$("recordName").value.trim()||"Quran-Recitation";
+downloadBlob(studioBlob,name.replace(/[^a-z0-9-_]/gi,"-")+".webm");
+};
+
+$("downloadText").onclick=async()=>{
+try{
+for(let n=1;n<=114;n++){
+await getSurah(n);
+$("textProgress").style.width=(n/114*100)+"%";
+status("textStatus","Saving Surah "+n+" of 114...");
+}
+status("textStatus","All Quran text downloaded.");
+}catch(e){status("textStatus","Download stopped. Check internet and storage.");}
+};
+
+$("downloadAudio").onclick=async()=>{
+const n=Number($("offlineSurah").value);
+try{
+const d=await getSurah(n);
+const cache=await caches.open("sudais-audio-v1");
+for(let i=0;i<d.ar.ayahs.length;i++){
+const url=audioURL(n,i+1);
+if(!await cache.match(url)){
+const response=await fetch(url);
+if(!response.ok||response.type==="opaque")throw Error("Audio server blocked saving.");
+await cache.put(url,response);
+}
+$("audioProgress").style.width=((i+1)/d.ar.ayahs.length*100)+"%";
+status("audioStatus","Downloading Ayah "+(i+1)+" of "+d.ar.ayahs.length);
+}
+status("audioStatus","Surah audio saved for offline use.");
+}catch(e){status("audioStatus","Download failed: "+e.message);}
+};
+
+async function storageInfo(){
+if(navigator.storage?.estimate){
+const info=await navigator.storage.estimate();
+$("storageInfo").textContent="Used: "+(info.usage/1048576).toFixed(1)+" MB • Quota: "+(info.quota/1048576).toFixed(1)+" MB";
+}else $("storageInfo").textContent="Storage information unavailable.";
+}
+$("checkStorage").onclick=storageInfo;
+
+async function init(){
+try{
+const r=await fetch(API+"/surah");
+if(!r.ok)throw Error();
+const j=await r.json();
+surahs=j.data;
+["learnSurah","quranSurah","listenSurah","offlineSurah"].forEach(id=>fillSelect($(id)));
+await loadLearn(1);
+await loadQuran(1);
+await loadListen(1);
+}catch(e){status("learnStatus","Connect to the internet to load Quran.");}
+storageInfo();
+if("serviceWorker" in navigator){
+navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+}
+init();
+</script>
+</body>
+</html>
