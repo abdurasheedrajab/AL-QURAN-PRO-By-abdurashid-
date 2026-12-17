@@ -286,7 +286,19 @@ listenAudio.play();
 }
 $("listenNext").onclick=()=>changeListen(1);
 $("listenPrev").onclick=()=>changeListen(-1);
-listenAudio.onended=()=>changeListen(1);
+listenAudio.onended=()=>{
+ const n=Number(listenAudio.dataset.surah);
+ const a=Number(listenAudio.dataset.ayah)+1;
+ const total=data[n]?.ar.ayahs.length||0;
+
+ if(a<=total){
+   listenAudio.dataset.ayah=a;
+   listenAudio.src=audioURL(n,a);
+   listenAudio.play();
+ }else{
+   status("listenStatus","Surah completed.");
+ }
+};
 
 async function startRecording(type){
 try{
